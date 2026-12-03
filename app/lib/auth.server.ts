@@ -20,7 +20,11 @@ const deny = () => {
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined),
+  // Locally: BETTER_AUTH_URL (http://localhost:5180). On Vercel a leftover
+  // localhost value is ignored and the URL comes from the incoming request,
+  // so the custom domain and *.vercel.app both work.
+  baseURL: process.env.VERCEL && /localhost/.test(process.env.BETTER_AUTH_URL ?? "") ? undefined : process.env.BETTER_AUTH_URL || undefined,
+  trustedOrigins: ["https://offline.srikrishna.au", "http://localhost:5180"],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
