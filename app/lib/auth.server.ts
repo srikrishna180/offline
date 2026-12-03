@@ -17,7 +17,7 @@ export const isAllowed = (email?: string | null) => !!email && allowed.has(email
 /**
  * Public URL of the app. Locally BETTER_AUTH_URL (http://localhost:5180).
  * On Vercel a leftover localhost value is ignored in favour of the production
- * domain (offline.srikrishna.au), which Vercel exposes as VERCEL_PROJECT_PRODUCTION_URL.
+ * domain (someday.srikrishna.au), which Vercel exposes as VERCEL_PROJECT_PRODUCTION_URL.
  */
 function siteURL() {
   const configured = process.env.BETTER_AUTH_URL;
@@ -39,7 +39,7 @@ export const auth = betterAuth({
   // localhost value is ignored and the URL comes from the incoming request,
   // so the custom domain and *.vercel.app both work.
   baseURL: siteURL(),
-  trustedOrigins: ["https://offline.srikrishna.au", "http://localhost:5180"],
+  trustedOrigins: ["https://someday.srikrishna.au", "http://localhost:5180"],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
