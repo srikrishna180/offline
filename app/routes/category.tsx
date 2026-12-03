@@ -8,7 +8,7 @@ import { WatchView } from "~/components/views/WatchView";
 import { GridView } from "~/components/views/GridView";
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
-  return [{ title: data ? `${CATEGORIES[data.category].label} · Shelf` : "Not found" }];
+  return [{ title: data ? `${CATEGORIES[data.category].label} · Offline` : "Not found" }];
 }
 
 export async function loader({ params }: Route.LoaderArgs) {

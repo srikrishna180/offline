@@ -4,7 +4,7 @@ import type { Route } from "./+types/login";
 import { getUser } from "~/lib/auth.server";
 import { authClient } from "~/lib/auth.client";
 
-export const meta = () => [{ title: "Sign in · Shelf" }];
+export const meta = () => [{ title: "Sign in · Offline" }];
 
 export async function loader({ request }: Route.LoaderArgs) {
   if (await getUser(request)) throw redirect("/");
@@ -23,8 +23,8 @@ export default function Login() {
       <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
       <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
       <div className="relative w-full max-w-sm animate-rise rounded-3xl bg-white/5 p-8 text-center ring-1 ring-white/10 backdrop-blur-2xl">
-        <p className="font-display text-4xl font-bold tracking-tight">Shelf</p>
-        <p className="mt-2 text-sm text-neutral-400">Books, films, places and food — a private library.</p>
+        <p className="font-display text-4xl font-bold tracking-tight">Offline</p>
+        <p className="mt-2 text-sm text-neutral-400">Sign in to continue</p>
 
         {error && (
           <p className="mt-6 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">
@@ -54,7 +54,6 @@ export default function Login() {
           </svg>
           {busy ? "Redirecting…" : "Continue with Google"}
         </button>
-        <p className="mt-6 text-xs text-neutral-500">Invite only.</p>
       </div>
     </main>
   );
