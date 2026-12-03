@@ -23,7 +23,7 @@ async function getItem(category: string | undefined, id: string | undefined) {
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
-  return [{ title: data ? `${data.item.title} · Offline` : "Offline" }];
+  return [{ title: data ? `${data.item.title} · Someday` : "Someday" }];
 }
 
 export async function loader({ params }: Route.LoaderArgs) {

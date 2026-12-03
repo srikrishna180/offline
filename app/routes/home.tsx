@@ -6,7 +6,7 @@ import { CATEGORIES, CATEGORY_KEYS, type Category } from "~/lib/categories";
 import { Cover } from "~/components/Cover";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Offline" }];
+  return [{ title: "Someday" }];
 }
 
 export async function loader() {

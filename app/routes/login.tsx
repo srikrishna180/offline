@@ -4,7 +4,7 @@ import type { Route } from "./+types/login";
 import { getUser } from "~/lib/auth.server";
 import { authClient } from "~/lib/auth.client";
 
-export const meta = () => [{ title: "Sign in · Offline" }];
+export const meta = () => [{ title: "Sign in · Someday" }];
 
 export async function loader({ request }: Route.LoaderArgs) {
   if (await getUser(request)) throw redirect("/");
@@ -23,7 +23,7 @@ export default function Login() {
       <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
       <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
       <div className="relative w-full max-w-sm animate-rise rounded-3xl bg-white/5 p-8 text-center ring-1 ring-white/10 backdrop-blur-2xl">
-        <p className="font-display text-4xl font-bold tracking-tight">Offline</p>
+        <p className="font-display text-4xl font-bold tracking-tight">Someday</p>
         <p className="mt-2 text-sm text-neutral-400">Sign in to continue</p>
 
         {error && (

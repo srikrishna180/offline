@@ -67,7 +67,7 @@ function Header({ user }: { user: { name: string; email: string; image?: string 
     >
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-8">
         <Link to="/" viewTransition className="font-display text-[17px] font-semibold tracking-tight">
-          Offline
+          Someday
         </Link>
         <nav className="no-scrollbar -mx-1 flex flex-1 justify-end gap-1 overflow-x-auto px-1 sm:justify-center">
           {CATEGORY_KEYS.map((k) => (
