@@ -12,7 +12,7 @@ export default {
       // Shows up in Vercel → Logs; keeps the real cause visible instead of a bare 500.
       console.error("Request failed:", error);
       handler = undefined;
-      return new Response(`Server error: ${String(error?.message ?? error).slice(0, 300)}`, { status: 500 });
+      return new Response("Server error — see Vercel logs", { status: 500 });
     }
   },
 };
