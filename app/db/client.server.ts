@@ -1,5 +1,4 @@
 import "~/lib/env.server";
-import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,8 +8,15 @@ import * as schema from "./schema";
  * Turso (hosted SQLite) when TURSO_DATABASE_URL is set, otherwise the local
  * file data/app.db — same SQL either way.
  */
+if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL) {
+  throw new Error("TURSO_DATABASE_URL is not set in the Vercel project's environment variables");
+}
 const url = process.env.TURSO_DATABASE_URL || `file:${path.resolve("data/app.db")}`;
-if (url.startsWith("file:")) fs.mkdirSync(path.dirname(url.slice(5)), { recursive: true });
+const local = url.startsWith("file:");
+if (local) fs.mkdirSync(path.dirname(url.slice(5)), { recursive: true });
+// Remote Turso uses the pure-HTTP client (no native SQLite binary, so it runs
+// on serverless); only a local file needs the native one.
+const { createClient } = local ? await import("@libsql/client") : await import("@libsql/client/web");
 export const client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
 
 // Create tables on first use (cheap: IF NOT EXISTS), then add newer columns.

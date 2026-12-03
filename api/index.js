@@ -1,8 +1,18 @@
 // Vercel serverless function: hands every non-static request to React Router.
 // Static assets (build/client: JS, CSS, /images) are served by Vercel's CDN first.
 import { createRequestHandler } from "react-router";
-import * as build from "../build/server/index.js";
 
-const handler = createRequestHandler(build, "production");
-
-export default { fetch: (request) => handler(request) };
+let handler;
+export default {
+  async fetch(request) {
+    try {
+      handler ??= createRequestHandler(await import("../build/server/index.js"), "production");
+      return await handler(request);
+    } catch (error) {
+      // Shows up in Vercel → Logs; keeps the real cause visible instead of a bare 500.
+      console.error("Request failed:", error);
+      handler = undefined;
+      return new Response("Server error — see Vercel logs", { status: 500 });
+    }
+  },
+};
