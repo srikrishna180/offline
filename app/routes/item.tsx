@@ -1,11 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { useEffect, useState } from "react";
 import { data, Form, redirect, useFetcher } from "react-router";
 import type { Route } from "./+types/item";
 import { db, schema } from "~/db/client.server";
 import type { Item } from "~/db/schema";
 import { CATEGORIES, isCategory, STATUS_KEYS, type Category } from "~/lib/categories";
-import { removeImages } from "~/lib/images.server";
 import { readItemForm, refreshArtwork, uniqueError } from "~/lib/items.server";
 import { Cover } from "~/components/Cover";
 import { ItemForm } from "~/components/ItemForm";
@@ -16,7 +15,7 @@ async function getItem(category: string | undefined, id: string | undefined) {
   const item = await db
     .select()
     .from(schema.items)
-    .where(and(eq(schema.items.id, Number(id)), eq(schema.items.category, category)))
+    .where(and(eq(schema.items.id, Number(id)), eq(schema.items.category, category), isNull(schema.items.deletedAt)))
     .get();
   if (!item) throw data("Not found", { status: 404 });
   return item;
@@ -37,8 +36,9 @@ export async function action({ params, request }: Route.ActionArgs) {
 
   switch (form.get("intent")) {
     case "delete":
-      await db.delete(schema.items).where(where).run();
-      removeImages(item.category, item.id);
+      // Soft delete: the row (and its image) stays so it can be restored and
+      // so other devices learn about the delete when they sync.
+      await db.update(schema.items).set({ deletedAt: Date.now() }).where(where).run();
       return redirect(`/${item.category}`);
     case "status": {
       const status = String(form.get("status"));

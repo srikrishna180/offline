@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import type { Route } from "./+types/home";
 import { db, schema } from "~/db/client.server";
 import { CATEGORIES, CATEGORY_KEYS, type Category } from "~/lib/categories";
@@ -17,6 +17,7 @@ export async function loader() {
       done: sql<number>`sum(case when ${schema.items.status} = 'done' then 1 else 0 end)`,
     })
     .from(schema.items)
+    .where(isNull(schema.items.deletedAt))
     .groupBy(schema.items.category)
     .all();
   const covers = Object.fromEntries(
@@ -25,7 +26,7 @@ export async function loader() {
       await db
         .select({ id: schema.items.id, title: schema.items.title, imageUrl: schema.items.imageUrl })
         .from(schema.items)
-        .where(sql`${schema.items.category} = ${c} and ${schema.items.imageUrl} <> ''`)
+        .where(sql`${schema.items.category} = ${c} and ${schema.items.imageUrl} <> '' and ${schema.items.deletedAt} is null`)
         .orderBy(sql`random()`)
         .limit(5)
         .all(),

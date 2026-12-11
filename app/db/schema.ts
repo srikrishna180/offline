@@ -17,6 +17,12 @@ export const items = sqliteTable("items", {
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
+  // Sync (shared with the iOS app): milliseconds since 1970. Newest updated_at
+  // wins; deleted_at set = soft-deleted (restorable), never hard-deleted.
+  updatedAt: integer("updated_at")
+    .$defaultFn(() => Date.now())
+    .$onUpdateFn(() => Date.now()),
+  deletedAt: integer("deleted_at"),
 });
 
 export type Item = typeof items.$inferSelect;

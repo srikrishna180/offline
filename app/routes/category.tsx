@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { data, Outlet } from "react-router";
 import type { Route } from "./+types/category";
 import { db, schema } from "~/db/client.server";
@@ -16,7 +16,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const items = await db
     .select()
     .from(schema.items)
-    .where(eq(schema.items.category, params.category))
+    .where(and(eq(schema.items.category, params.category), isNull(schema.items.deletedAt)))
     .orderBy(desc(schema.items.createdAt), asc(schema.items.id))
     .all();
   return { category: params.category as Category, items };

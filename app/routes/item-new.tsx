@@ -1,3 +1,4 @@
+import { and, eq, isNotNull } from "drizzle-orm";
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/item-new";
 import { db, schema } from "~/db/client.server";
@@ -11,6 +12,18 @@ export async function action({ params, request }: Route.ActionArgs) {
   const { title, values } = readItemForm(await request.formData());
   if (!title) return data({ error: "Title is required" }, { status: 400 });
   let id: number;
+  // Re-adding something that was deleted brings the old row back instead of
+  // failing on the unique (category, title) index.
+  const deleted = await db
+    .select({ id: schema.items.id })
+    .from(schema.items)
+    .where(and(eq(schema.items.category, params.category), eq(schema.items.title, title), isNotNull(schema.items.deletedAt)))
+    .get();
+  if (deleted) {
+    await db.update(schema.items).set({ ...values, deletedAt: null }).where(eq(schema.items.id, deleted.id)).run();
+    await refreshArtwork(deleted.id);
+    return redirect(`/${params.category}/${deleted.id}`);
+  }
   try {
     id = (await db.insert(schema.items).values({ ...values, category: params.category }).returning({ id: schema.items.id }).get())!.id;
   } catch (e) {
