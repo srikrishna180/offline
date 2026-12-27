@@ -5,10 +5,15 @@ export default [
   route("api/auth/*", "routes/api.auth.ts"),
   // Everything below requires an allowed Google account (see routes/_app.tsx).
   layout("routes/_app.tsx", [
-    index("routes/home.tsx"),
-    route(":category", "routes/category.tsx", [
-      route("new", "routes/item-new.tsx"),
-      route(":id", "routes/item.tsx"),
-    ]),
+    index("routes/today.tsx"),
+    route("browse", "routes/browse.tsx"),
+    route("did-it", "routes/did-it.tsx"),
+    route("search", "routes/search.tsx"),
+    route("film-night", "routes/film-night.tsx"),
+    route("credits", "routes/credits.tsx"),
+    route("cards", "routes/cards.ts"),
+    route(":category", "routes/category.tsx"),
+    route(":category/new", "routes/item-new.tsx"),
+    route(":category/:id", "routes/item.tsx"),
   ]),
 ] satisfies RouteConfig;

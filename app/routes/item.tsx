@@ -1,13 +1,17 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { useEffect, useState } from "react";
-import { data, Form, redirect, useFetcher } from "react-router";
+import { data, Link, redirect, useFetcher, useNavigate } from "react-router";
 import type { Route } from "./+types/item";
 import { db, schema } from "~/db/client.server";
-import type { Item } from "~/db/schema";
-import { CATEGORIES, isCategory, STATUS_KEYS, type Category } from "~/lib/categories";
+import { CATEGORIES, isCategory, type Category } from "~/lib/categories";
+import { aboutOf, areaOf, extraOf, reasonOf, sourceOf, toCard } from "~/lib/cards.server";
+import { isPlace, length, mapsURL, type Card } from "~/lib/cards";
+import { away, keep, setTonight, unkeep, useMine, usePosition } from "~/lib/mine";
 import { readItemForm, refreshArtwork, uniqueError } from "~/lib/items.server";
-import { Cover } from "~/components/Cover";
+import { Icon } from "~/components/Icon";
 import { ItemForm } from "~/components/ItemForm";
+import { Menu } from "~/components/Menu";
+import { Pic } from "~/components/Pic";
 import { Sheet } from "~/components/Sheet";
 
 async function getItem(category: string | undefined, id: string | undefined) {
@@ -26,7 +30,12 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
-  return { item: await getItem(params.category, params.id) };
+  const item = await getItem(params.category, params.id), x = extraOf(item.id), card = toCard(item);
+  return {
+    item, card,
+    reason: reasonOf(item), about: aboutOf(item), source: sourceOf(item), area: areaOf(item),
+    answer: x.answer ?? null, credit: card.picture?.sharp ? (x.credit ?? null) : null, standIn: !!x.standIn,
+  };
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
@@ -40,16 +49,15 @@ export async function action({ params, request }: Route.ActionArgs) {
       // so other devices learn about the delete when they sync.
       await db.update(schema.items).set({ deletedAt: Date.now() }).where(where).run();
       return redirect(`/${item.category}`);
-    case "status": {
-      const status = String(form.get("status"));
-      if (STATUS_KEYS.includes(status as any)) await db.update(schema.items).set({ status }).where(where).run();
+    case "done": {
+      // The same feelings as on the iPhone, saved as stars.
+      const stars = { loved: 5, fine: 3, no: 1 }[String(form.get("feeling"))] ?? null;
+      await db.update(schema.items).set({ status: "done", rating: stars }).where(where).run();
       return { ok: true };
     }
-    case "rating": {
-      const rating = Number(form.get("rating"));
-      await db.update(schema.items).set({ rating: rating >= 1 && rating <= 5 ? rating : null }).where(where).run();
+    case "undo":
+      await db.update(schema.items).set({ status: "todo" }).where(where).run();
       return { ok: true };
-    }
     case "artwork":
       await refreshArtwork(item.id, true);
       return { ok: true };
@@ -69,166 +77,166 @@ export async function action({ params, request }: Route.ActionArgs) {
   return data({ error: "Unknown action" }, { status: 400 });
 }
 
-/** Turns URLs in notes into links. */
-function Linkify({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(https?:\/\/\S+)/g).map((part, i) =>
-        /^https?:\/\//.test(part) ? (
-          <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-blue-500 hover:underline">
-            {part.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </>
+export default function ItemPage({ loaderData, actionData }: Route.ComponentProps) {
+  const { item, card, reason, about, source, area, answer, credit, standIn } = loaderData;
+  const category = item.category as Category, c = CATEGORIES[category], place = isPlace(item);
+  const navigate = useNavigate(), here = usePosition(), { kept } = useMine(), change = useFetcher();
+  const [sheet, setSheet] = useState<"edit" | "done" | "read" | null>(null);
+  const [turned, setTurned] = useState(false);
+  useEffect(() => { if (actionData && "saved" in actionData) setSheet(null); }, [actionData]);
+  useEffect(() => { setSheet(null); setTurned(false); }, [item.id]);
+
+  const isKept = kept.includes(item.id);
+  const facts = place ? [area ?? item.genre, away(here, card.place)] : [item.subtitle, card.kind, card.year, card.minutes && length(card.minutes)];
+  const back = (e: React.MouseEvent) => { if ((history.state?.idx ?? 0) > 0) { e.preventDefault(); navigate(-1); } };
+
+  const more = (
+    <Menu label="More" button={<Icon name="more" />}>
+        <button type="button" className="menu-row" onClick={() => setSheet("edit")}><Icon name="pencil" />Edit</button>
+        <button type="button" className="menu-row" onClick={() => change.submit({ intent: "artwork" }, { method: "post" })}><Icon name="image" />Find another picture</button>
+        {card.done && <button type="button" className="menu-row" onClick={() => change.submit({ intent: "undo" }, { method: "post" })}><Icon name="undo" />Take off the wall</button>}
+        <button type="button" className="menu-row text-brand-text" onClick={() => { if (confirm(`Delete “${item.title}”? You can bring it back in the iPhone app, in Settings.`)) change.submit({ intent: "delete" }, { method: "post" }); }}><Icon name="trash" />Delete</button>
+      </Menu>
   );
-}
-
-export function StatusControl({ item, category }: { item: Item; category: Category }) {
-  const fetcher = useFetcher();
-  const current = (fetcher.formData?.get("status") as string) ?? item.status;
-  return (
-    <div className="inline-flex rounded-full bg-black/[0.06] p-1 dark:bg-white/10">
-      {STATUS_KEYS.map((k) => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => fetcher.submit({ intent: "status", status: k }, { method: "post", action: `/${category}/${item.id}` })}
-          className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all duration-300 ${
-            current === k
-              ? "bg-white text-neutral-900 shadow-sm dark:bg-white/20 dark:text-white"
-              : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
-          }`}
-        >
-          {CATEGORIES[category].statusLabels[k]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Rating({ item }: { item: Item }) {
-  const fetcher = useFetcher();
-  const [hover, setHover] = useState(0);
-  const value = Number(fetcher.formData?.get("rating") ?? item.rating ?? 0);
-  return (
-    <div className="flex" onMouseLeave={() => setHover(0)}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          aria-label={`${n} star${n > 1 ? "s" : ""}`}
-          onMouseEnter={() => setHover(n)}
-          onClick={() => fetcher.submit({ intent: "rating", rating: n === value ? 0 : n }, { method: "post" })}
-          className={`px-0.5 text-xl transition-transform duration-200 hover:scale-125 ${
-            n <= (hover || value) ? "text-amber-400" : "text-neutral-300 dark:text-neutral-600"
-          }`}
-        >
-          ★
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export default function ItemSheet({ loaderData, actionData }: Route.ComponentProps) {
-  const { item } = loaderData;
-  const category = item.category as Category;
-  const [editing, setEditing] = useState(false);
-  const artwork = useFetcher();
-  const isBook = category === "books";
-  useEffect(() => {
-    if (actionData && "saved" in actionData) setEditing(false);
-  }, [actionData]);
-  const meta = [item.kind && (item.kind === "series" ? "Series" : "Movie"), item.year, item.genre].filter(Boolean);
-
-  if (editing) {
-    return (
-      <Sheet closeTo={`/${category}`} dark={category === "watch"}>
-        <div className="p-6 sm:p-8">
-          <h2 className="mb-6 font-display text-2xl font-bold tracking-tight">Edit</h2>
-          <ItemForm
-            key={item.id}
-            category={category}
-            item={item}
-            error={actionData && "error" in actionData ? actionData.error : undefined}
-            onCancel={() => setEditing(false)}
-          />
-        </div>
-      </Sheet>
-    );
-  }
 
   return (
-    <Sheet closeTo={`/${category}`} dark={category === "watch"} wide>
-      {/* Header with blurred artwork backdrop */}
-      <div className="relative overflow-hidden">
-        {item.imageUrl && (
-          <img src={item.imageUrl} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-3xl saturate-150" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-white dark:to-[#1c1c1e]" />
-        <div className="relative flex flex-col items-center gap-6 px-6 pb-6 pt-10 text-center sm:flex-row sm:items-end sm:px-8 sm:pt-12 sm:text-left">
-          <Cover
-            key={item.imageUrl ?? ""}
-            src={item.imageUrl}
-            title={item.title}
-            subtitle={item.subtitle}
-            eager
-            variant={isBook ? "book" : "poster"}
-            className={`aspect-[2/3] w-40 shrink-0 animate-scale-in shadow-[0_20px_50px_-12px_rgba(0,0,0,0.55)] sm:w-48 ${isBook ? "rounded-[4px]" : "rounded-xl"}`}
-          />
-          <div className="min-w-0 animate-rise [animation-delay:80ms]">
-            {meta.length > 0 && <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{meta.join(" · ")}</p>}
-            <h2 className={`mt-1 text-2xl font-bold leading-tight tracking-tight sm:text-3xl ${isBook ? "font-serif" : "font-display"}`}>{item.title}</h2>
-            {item.subtitle && <p className="mt-1 text-neutral-500">{item.subtitle}</p>}
-            <div className="mt-3 flex justify-center sm:justify-start">
-              <Rating item={item} />
+    <main className="pb-16 lg:edge lg:grid lg:min-h-dvh lg:grid-cols-2 lg:items-start lg:gap-16 lg:pt-28">
+      <div className="absolute inset-x-5 top-[max(0.9rem,env(safe-area-inset-top))] z-20 flex justify-between md:inset-x-8 md:top-20 lg:hidden">
+        <Link to={`/${category}`} onClick={back} aria-label="Back" className="round glass"><Icon name="back" /></Link>
+        {more}
+      </div>
+
+      <div className="relative isolate h-[56dvh] max-h-[40rem] overflow-hidden lg:sticky lg:top-28 lg:h-[calc(100dvh-10rem)] lg:max-h-[52rem] lg:rounded-card">
+        {place ? <Pic card={card} large eager className="size-full" style={{ viewTransitionName: "picture" }} /> : (
+          <>
+            <Pic card={card} eager className="absolute! -inset-[15%] -z-10 blur-3xl brightness-75" />
+            <div className="grid size-full place-items-center px-6 pt-16 pb-6 lg:p-12">
+              <Pic card={card} large eager className="aspect-[2/3] h-full max-h-[42rem] max-w-full rounded-poster shadow-[0_14px_40px_rgb(0_0_0/0.45)]" style={{ viewTransitionName: "picture" }} />
             </div>
+          </>
+        )}
+      </div>
+
+      <div className="mx-auto grid max-w-2xl gap-7 px-5 pt-7 *:min-w-0 lg:mx-0 lg:max-w-lg lg:px-0 lg:pt-0 lg:pb-16">
+        <div className="-mb-3 hidden items-center justify-between lg:flex">
+          <Link to={`/${category}`} onClick={back} className="-ml-1.5 inline-flex min-h-11 items-center gap-0.5 rounded-lg pr-2 text-brand-text"><Icon name="back" className="size-5" />Back</Link>
+          {more}
+        </div>
+        <div>
+          <h1 className="text-hero font-bold text-balance lg:text-[2.75rem] lg:leading-[1.1]">{item.title}</h1>
+          <p className="mt-1.5 text-xl text-soft">{facts.filter(Boolean).join(" · ")}</p>
+        </div>
+        {reason && <p className="text-xl leading-snug"><span className="sr-only">Why you saved it: </span>{reason}</p>}
+
+        {card.question && answer && (
+          <button type="button" aria-expanded={turned} onClick={() => setTurned(!turned)} className="min-h-40 rounded-panel bg-panel p-5 text-left">
+            <span className="block text-[0.9375rem] font-semibold text-soft">{turned ? "The idea" : "Guess first"}</span>
+            <span key={String(turned)} className={`pop mt-2.5 block font-serif ${turned ? "text-xl leading-snug" : "text-[1.375rem] leading-tight font-bold"}`}>{turned ? answer : card.question}</span>
+            {!turned && <span className="mt-3 flex items-center gap-1.5 text-[0.8125rem] text-soft"><Icon name="undo" className="size-4" />Tap to turn over</span>}
+          </button>
+        )}
+
+        <div className="grid gap-3">
+          {card.done ? (
+            <p className="flex min-h-11 items-center justify-center gap-2 font-semibold"><Icon name="done" />On your wall{item.rating === 5 ? ". You loved it." : ""}</p>
+          ) : (
+            <>
+              {place ? <a href={mapsURL({ title: item.title, line: area, region: item.genre, place: card.place })} target="_blank" rel="noreferrer" className="btn btn-main"><Icon name={c.goIcon} />{c.go}<span className="sr-only"> (opens Google Maps)</span></a>
+                : <button type="button" className="btn btn-main" onClick={() => { if (category === "books") setSheet("read"); else { setTonight(item.id); navigate("/film-night", { viewTransition: true }); } }}><Icon name={c.goIcon} />{c.go}</button>}
+              <div className="pair">
+                <button type="button" aria-pressed={isKept} className="btn" onClick={() => (isKept ? unkeep(item.id) : keep(item.id))}><Icon name={isKept ? "bookmarkFill" : "bookmark"} />{isKept ? "Kept" : "Keep"}</button>
+                <button type="button" className="btn" onClick={() => setSheet("done")}><Icon name="check" />Did it</button>
+              </div>
+            </>
+          )}
+          {source && <a href={source} target="_blank" rel="noreferrer" className="btn"><Icon name="out" />{source.includes("instagram.") ? "Open the Instagram post" : "Open the link"}</a>}
+          {category === "watch" && <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent([item.title, card.year, "official trailer"].filter(Boolean).join(" "))}`} target="_blank" rel="noreferrer" className="btn"><Icon name="play" />Find the trailer on YouTube</a>}
+        </div>
+
+        {about && <section><h2 className="mb-1.5 font-semibold">About</h2><p className="leading-relaxed text-soft">{about}</p></section>}
+        {credit && <p className="text-[0.8125rem] leading-[1.125rem] text-soft">{standIn && "The photo shows something similar, not this place. "}{credit}</p>}
+      </div>
+
+      {sheet === "edit" && (
+        <Sheet label="Edit" onClose={() => setSheet(null)}>
+          <h2 className="mb-6 text-[1.75rem] font-bold">Edit</h2>
+          <ItemForm category={category} item={item} error={actionData && "error" in actionData ? actionData.error : undefined} />
+        </Sheet>
+      )}
+      {sheet === "done" && <Done card={card} onClose={() => setSheet(null)} />}
+      {sheet === "read" && <Reading onClose={() => setSheet(null)} onFinished={() => setSheet("done")} />}
+    </main>
+  );
+}
+
+/** One tap for the feeling, and it is on the wall. */
+function Done({ card, onClose }: { card: Card; onClose: () => void }) {
+  const save = useFetcher(), [turn, setTurn] = useState(false);
+  const finish = (feeling: string) => {
+    setTurn(true);
+    unkeep(card.id);
+    navigator.vibrate?.([12, 40, 24]);
+    save.submit({ intent: "done", feeling }, { method: "post" });
+  };
+  useEffect(() => { if (turn && save.state === "idle" && save.data) { const t = setTimeout(() => onClose(), 1300); return () => clearTimeout(t); } }, [turn, save.state, save.data]);
+  return (
+    <Sheet label={`How was ${card.title}?`} onClose={() => onClose()}>
+      <div className="grid justify-items-center gap-6 text-center">
+        <div className="poster" data-open={turn}>
+          <span className="turn aspect-[3/4]! w-48">
+            <Pic card={card} large eager className="absolute!" />
+            <span className={`front pic grid! place-content-center justify-items-center gap-2 text-white deep-${card.category}`}><Icon name="done" className="static! m-0! size-12 text-white!" /><span className="text-[1.375rem] font-bold">On your wall</span></span>
+          </span>
+        </div>
+        <p role="status" className="sr-only">{turn ? "On your wall" : ""}</p>
+        <div className={`grid w-full gap-3 ${turn ? "invisible" : ""}`}>
+          <h2 className="mb-2 text-[1.375rem] font-bold text-balance">How was {card.title}?</h2>
+          <button type="button" className="btn btn-main" onClick={() => finish("loved")}><Icon name="heart" />Loved it</button>
+          <div className="pair">
+            <button type="button" className="btn" onClick={() => finish("fine")}>It was fine</button>
+            <button type="button" className="btn" onClick={() => finish("no")}>Not for me</button>
           </div>
         </div>
       </div>
+    </Sheet>
+  );
+}
 
-      <div className="space-y-6 px-6 pb-8 sm:px-8">
-        <StatusControl item={item} category={category} />
+const GOAL = 5 * 60;
 
-        {item.description && (
-          <section>
-            <h3 className="mb-1.5 text-sm font-semibold">About</h3>
-            <p className="text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">{item.description}</p>
-          </section>
+/** Five quiet minutes. The screen has nothing else on it. */
+function Reading({ onClose, onFinished }: { onClose: () => void; onFinished: () => void }) {
+  const [began] = useState(() => Date.now()), [now, setNow] = useState(began), [read, setRead] = useState<number | null>(null);
+  useEffect(() => {
+    if (read !== null) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    let lock: { release(): Promise<void> } | undefined, gone = false;
+    navigator.wakeLock?.request("screen").then((l) => { if (gone) l.release(); else lock = l; }, () => {});
+    return () => { clearInterval(t); gone = true; lock?.release(); };
+  }, [read]);
+  const past = Math.floor((now - began) / 1000), left = Math.abs(GOAL - past), full = past >= GOAL;
+  return (
+    <Sheet label="Read 5 minutes" whole onClose={onClose}>
+      <div className="mx-auto grid min-h-dvh max-w-md content-center justify-items-center gap-10 p-6 text-center">
+        {read === null ? (
+          <>
+            <div className="relative grid size-64 place-items-center">
+              <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#262626" strokeWidth="4" />
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#ffc24d" strokeWidth="4" strokeLinecap="round" pathLength="1" strokeDasharray={`${Math.min(1, past / GOAL + 0.002)} 2`} className="transition-[stroke-dasharray] duration-500 ease-linear" />
+              </svg>
+              <p><span role="timer" className="block font-round text-[3.4rem] leading-none font-semibold tabular-nums">{full && "+"}{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span><span className="mt-2 block text-soft">{full ? "Read on if you like" : "Open the book"}</span></p>
+            </div>
+            <button type="button" className="btn btn-main w-full" onClick={() => setRead(Math.max(1, Math.floor(past / 60)))}>{full ? "Done" : "Stop here"}</button>
+          </>
+        ) : (
+          <div className="pop grid w-full gap-3">
+            <h2 className="text-hero font-bold">{read} {read === 1 ? "minute" : "minutes"} read</h2>
+            <p className="mb-6 text-xl text-soft">That is how books get finished.</p>
+            <button type="button" className="btn btn-main" onClick={onClose}>Back to the book</button>
+            <button type="button" className="btn btn-glass" onClick={onFinished}>I finished the book</button>
+          </div>
         )}
-        {item.notes && (
-          <section>
-            <h3 className="mb-1.5 text-sm font-semibold">Notes</h3>
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">
-              <Linkify text={item.notes} />
-            </p>
-          </section>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-black/5 pt-5 dark:border-white/10">
-          <button onClick={() => setEditing(true)} className="rounded-full bg-black/[0.06] px-4 py-2 text-sm font-medium transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
-            Edit
-          </button>
-          <artwork.Form method="post">
-            <input type="hidden" name="intent" value="artwork" />
-            <button disabled={artwork.state !== "idle"} className="rounded-full bg-black/[0.06] px-4 py-2 text-sm font-medium transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/15">
-              {artwork.state !== "idle" ? "Finding artwork…" : "Find artwork"}
-            </button>
-          </artwork.Form>
-          <Form
-            method="post"
-            className="ml-auto"
-            onSubmit={(e) => {
-              if (!confirm(`Delete "${item.title}"?`)) e.preventDefault();
-            }}
-          >
-            <input type="hidden" name="intent" value="delete" />
-            <button className="rounded-full px-4 py-2 text-sm font-medium text-red-500 transition hover:bg-red-500/10">Delete</button>
-          </Form>
-        </div>
       </div>
     </Sheet>
   );

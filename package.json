@@ -11,7 +11,8 @@
     "db:studio": "drizzle-kit studio",
     "db:artwork": "tsx scripts/artwork.ts",
     "db:images": "tsx scripts/images.ts",
-    "db:push-turso": "tsx scripts/push-to-turso.ts"
+    "db:push-turso": "tsx scripts/push-to-turso.ts",
+    "pictures": "tsx scripts/pictures.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

@@ -1,29 +1,37 @@
 export const CATEGORIES = {
   books: {
     label: "Books",
-    emoji: "📚",
+    go: "Read 5 minutes",
+    goIcon: "timer",
+    did: "I finished it",
     subtitleLabel: "Author",
     kinds: [],
     statusLabels: { todo: "Want to Read", doing: "Reading Now", done: "Finished" },
   },
   watch: {
     label: "Movies & TV",
-    emoji: "🎬",
+    go: "Watch tonight",
+    goIcon: "moon",
+    did: "I watched it",
     subtitleLabel: "Director / Creator",
     kinds: ["movie", "series"],
     statusLabels: { todo: "Up Next", doing: "Watching", done: "Watched" },
   },
   travel: {
     label: "Travel",
-    emoji: "✈️",
-    subtitleLabel: "Country / Region",
+    go: "Take me there",
+    goIcon: "go",
+    did: "I went there",
+    subtitleLabel: "Location",
     kinds: [],
     statusLabels: { todo: "Wishlist", doing: "Planning", done: "Visited" },
   },
   food: {
     label: "Food",
-    emoji: "🍜",
-    subtitleLabel: "Cuisine / Place",
+    go: "Take me there",
+    goIcon: "go",
+    did: "I ate there",
+    subtitleLabel: "Location",
     kinds: [],
     statusLabels: { todo: "To Try", doing: "Craving", done: "Tried" },
   },
@@ -37,8 +45,4 @@ export type Status = (typeof STATUS_KEYS)[number];
 
 export function isCategory(v: unknown): v is Category {
   return typeof v === "string" && v in CATEGORIES;
-}
-
-export function statusLabel(category: Category, status: string) {
-  return CATEGORIES[category].statusLabels[status as Status] ?? status;
 }

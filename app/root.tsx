@@ -17,9 +17,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/icon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
         <Meta />
         <Links />
       </head>
@@ -37,23 +38,25 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let message = "Something went wrong";
+  let details = "Your lists are safe. Try again in a moment.";
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details = error.status === 404 ? "The requested page could not be found." : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
+    if (error.status === 404) {
+      message = "This is gone";
+      details = "The page does not exist, or the item was deleted.";
+    }
+  } else if (import.meta.env.DEV && error instanceof Error) {
     details = error.message;
     stack = error.stack;
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-8 pt-24">
-      <h1 className="font-display text-4xl font-bold">{message}</h1>
-      <p className="mt-2 text-neutral-500">{details}</p>
-      <Link to="/" className="mt-6 inline-block text-blue-600">Go home</Link>
+    <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-3 p-8">
+      <h1 className="text-hero font-bold">{message}</h1>
+      <p className="text-xl text-soft">{details}</p>
+      <Link to="/" className="btn btn-main mt-4">Back to today</Link>
       {stack && (
         <pre className="mt-6 w-full overflow-x-auto rounded-xl bg-black/5 p-4 text-xs">
           <code>{stack}</code>

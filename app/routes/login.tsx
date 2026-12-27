@@ -19,18 +19,17 @@ export default function Login() {
   const error = params.get("error");
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-4 text-white">
-      <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
-      <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-fuchsia-600/25 blur-3xl" />
-      <div className="relative w-full max-w-sm animate-rise rounded-3xl bg-white/5 p-8 text-center ring-1 ring-white/10 backdrop-blur-2xl">
-        <p className="font-display text-4xl font-bold tracking-tight">Someday</p>
-        <p className="mt-2 text-sm text-neutral-400">Sign in to continue</p>
+    <main className="grid min-h-dvh place-items-center px-6">
+      <div className="w-full max-w-sm text-center">
+        <img src="/icon.png" alt="" width="96" height="96" className="mx-auto size-24" />
+        <h1 className="mt-5 text-hero font-bold">Someday</h1>
+        <p className="mt-1.5 text-soft">Sign in to see your lists</p>
 
         {error && (
-          <p className="mt-6 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-300">
+          <p role="alert" className="mt-6 rounded-2xl bg-panel p-4 text-brand-text">
             {error.includes("not_allowed") || error === "unable_to_create_user" || error === "unable_to_create_session"
-              ? "This Google account doesn't have access."
-              : "Sign-in failed. Please try again."}
+              ? "This Google account does not have access."
+              : "Sign-in did not work. Please try again."}
           </p>
         )}
 
@@ -44,7 +43,7 @@ export default function Login() {
               errorCallbackURL: "/login",
             });
           }}
-          className="mt-8 flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3 font-medium text-neutral-900 transition hover:bg-neutral-200 disabled:opacity-60"
+          className="btn mt-8 w-full"
         >
           <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -52,7 +51,7 @@ export default function Login() {
             <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
             <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
           </svg>
-          {busy ? "Redirecting…" : "Continue with Google"}
+          {busy ? "Opening Google" : "Continue with Google"}
         </button>
       </div>
     </main>

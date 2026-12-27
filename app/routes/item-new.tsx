@@ -1,11 +1,11 @@
 import { and, eq, isNotNull } from "drizzle-orm";
-import { data, redirect } from "react-router";
+import { data, Link, redirect } from "react-router";
 import type { Route } from "./+types/item-new";
 import { db, schema } from "~/db/client.server";
 import { CATEGORIES, isCategory } from "~/lib/categories";
 import { readItemForm, refreshArtwork, uniqueError } from "~/lib/items.server";
 import { ItemForm } from "~/components/ItemForm";
-import { Sheet } from "~/components/Sheet";
+import { Icon } from "~/components/Icon";
 
 export async function action({ params, request }: Route.ActionArgs) {
   if (!isCategory(params.category)) throw data("Not found", { status: 404 });
@@ -33,14 +33,20 @@ export async function action({ params, request }: Route.ActionArgs) {
   return redirect(`/${params.category}/${id}`);
 }
 
+export const meta = () => [{ title: "Add · Someday" }];
+
+export function loader({ params }: Route.LoaderArgs) {
+  if (!isCategory(params.category)) throw data("Not found", { status: 404 });
+  return null;
+}
+
 export default function NewItem({ params, actionData }: Route.ComponentProps) {
   const category = params.category as keyof typeof CATEGORIES;
   return (
-    <Sheet closeTo={`/${category}`} dark={category === "watch"}>
-      <div className="p-6 sm:p-8">
-        <h2 className="mb-6 font-display text-2xl font-bold tracking-tight">Add to {CATEGORIES[category].label}</h2>
-        <ItemForm category={category} error={actionData && "error" in actionData ? actionData.error : undefined} />
-      </div>
-    </Sheet>
+    <main className="mx-auto max-w-xl px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-16 md:pt-28">
+      <Link to={`/${category}`} className="-ml-1.5 inline-flex min-h-11 items-center gap-0.5 rounded-lg pr-2 text-brand-text"><Icon name="back" className="size-5" />{CATEGORIES[category].label}</Link>
+      <h1 className="mt-1 mb-6 text-hero font-bold">Add to {CATEGORIES[category].label}</h1>
+      <ItemForm category={category} error={actionData && "error" in actionData ? actionData.error : undefined} />
+    </main>
   );
 }
