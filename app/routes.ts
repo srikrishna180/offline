@@ -3,7 +3,6 @@ import { type RouteConfig, index, layout, route } from "@react-router/dev/routes
 export default [
   route("login", "routes/login.tsx"),
   route("api/auth/*", "routes/api.auth.ts"),
-  route("claude", "routes/claude.ts"), // has its own key
   // Everything below requires an allowed Google account (see routes/_app.tsx).
   layout("routes/_app.tsx", [
     index("routes/today.tsx"),
