@@ -4,8 +4,8 @@ import { data, Link, redirect, useFetcher, useNavigate } from "react-router";
 import type { Route } from "./+types/item";
 import { db, schema } from "~/db/client.server";
 import { CATEGORIES, isCategory, type Category } from "~/lib/categories";
-import { aboutOf, areaOf, extraOf, reasonOf, sourceOf, toCard } from "~/lib/cards.server";
-import { isPlace, length, mapsURL, type Card } from "~/lib/cards";
+import { aboutOf, areaOf, extraOf, reasonOf, similarTo, sourceOf, toCard } from "~/lib/cards.server";
+import { isPlace, length, spotPath, mapsURL, type Card } from "~/lib/cards";
 import { away, keep, setTonight, unkeep, useMine, usePosition } from "~/lib/mine";
 import { readItemForm, refreshArtwork, uniqueError } from "~/lib/items.server";
 import { Icon } from "~/components/Icon";
@@ -30,11 +30,11 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const item = await getItem(params.category, params.id), x = extraOf(item.id), card = toCard(item);
+  const item = await getItem(params.category, params.id), x = extraOf(item.id), card = toCard(item), lent = similarTo(item);
   return {
     item, card,
     reason: reasonOf(item), about: aboutOf(item), source: sourceOf(item), area: areaOf(item),
-    answer: x.answer ?? null, credit: card.picture?.sharp ? (x.credit ?? null) : null, standIn: !!x.standIn,
+    answer: x.answer ?? null, credit: lent ? (extraOf(lent).credit ?? "") : card.picture?.sharp ? (x.credit ?? null) : null, standIn: !!lent || !!x.standIn,
   };
 }
 
@@ -62,7 +62,7 @@ export async function action({ params, request }: Route.ActionArgs) {
       await refreshArtwork(item.id, true);
       return { ok: true };
     case "update": {
-      const { title, values } = readItemForm(form);
+      const { title, values } = readItemForm(form, item.category);
       if (!title) return data({ error: "Title is required" }, { status: 400 });
       try {
         await db.update(schema.items).set(values).where(where).run();
@@ -123,6 +123,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
           {more}
         </div>
         <div>
+          <Link to={spotPath({ category, list: card.group })} className="mb-1 inline-flex min-h-8 items-center gap-1.5 rounded-lg text-[0.9375rem] font-semibold" style={{ color: `var(--${category})` }}><Icon name={category} />{card.group}</Link>
           <h1 className="text-hero font-bold text-balance lg:text-[2.75rem] lg:leading-[1.1]">{item.title}</h1>
           <p className="mt-1.5 text-xl text-soft">{facts.filter(Boolean).join(" · ")}</p>
         </div>
@@ -154,13 +155,13 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
         </div>
 
         {about && <section><h2 className="mb-1.5 font-semibold">About</h2><p className="leading-relaxed text-soft">{about}</p></section>}
-        {credit && <p className="text-[0.8125rem] leading-[1.125rem] text-soft">{standIn && "The photo shows something similar, not this place. "}{credit}</p>}
+        {credit != null && <p className="text-[0.8125rem] leading-[1.125rem] text-soft">{standIn && "The photo shows something similar, not this place. "}{credit}</p>}
       </div>
 
       {sheet === "edit" && (
         <Sheet label="Edit" onClose={() => setSheet(null)}>
           <h2 className="mb-6 text-[1.75rem] font-bold">Edit</h2>
-          <ItemForm category={category} item={item} error={actionData && "error" in actionData ? actionData.error : undefined} />
+          <ItemForm category={category} item={item} group={card.group} error={actionData && "error" in actionData ? actionData.error : undefined} />
         </Sheet>
       )}
       {sheet === "done" && <Done card={card} onClose={() => setSheet(null)} />}

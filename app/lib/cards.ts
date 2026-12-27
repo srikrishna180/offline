@@ -1,3 +1,4 @@
+import groupsFile from "~/data/groups.json";
 import type { Category } from "./categories";
 
 /** What a picture tile, a Today card and the search need to know of an item. */
@@ -10,6 +11,12 @@ export type Card = {
   /** Why you saved it, or the nearest thing to it. */
   hook: string;
   question: string | null;
+  /** The one group it belongs to. Every item has one. */
+  group: string;
+  /** Only for places. A state, region or prefecture belongs to its country. */
+  country: string | null;
+  state: string | null;
+  /** Lists it came from, such as "24 Mind-Bending Recommendations". */
   groups: string[];
   done: boolean;
   ready: boolean;
@@ -28,24 +35,47 @@ export const isPlace = (c: { category: string }) => c.category === "travel" || c
 export const length = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 export const itemPath = (c: { category: string; id: number }) => `/${c.category}/${c.id}`;
 
-export type List = { name: string; category: Category; count: number; done: number; cover: Card | null };
+/** The groups of each category, in the order of the app. The iPhone app uses the same file. */
+export const GROUPS = groupsFile as Record<Category, string[]>;
+export const NEW = "Newly added";
+export const UNKNOWN = "Still to find";
 
-/** Named lists of one category, biggest first. */
-export function listsOf(category: Category, cards: Card[], used = new Set<number>()): List[] {
+export const NOWHERE = "Somewhere else";
+/** The place words of a card; what has no state still gets a clear name. */
+export const countryOf = (c: Card) => c.country ?? NOWHERE;
+export const stateOf = (c: Card) => c.state ?? (c.country ? `Elsewhere in ${c.country}` : NOWHERE);
+
+/** Where in the lists you are. Country and state only for places. */
+export type Spot = { category: Category; byPlace?: boolean; country?: string; state?: string; list?: string };
+export function spotPath(s: Spot) {
+  const q = new URLSearchParams();
+  if (s.country) q.set("country", s.country);
+  else if (s.byPlace) q.set("by", "place");
+  if (s.state) q.set("state", s.state);
+  if (s.list) q.set("list", s.list);
+  return `/${s.category}${q.size ? `?${q}` : ""}`;
+}
+export type List = { name: string; category: Category; to: string; count: number; done: number; cards: Card[]; cover: Card };
+
+/** Best picture first; what you did goes last. */
+export const best = (a: Card, b: Card) =>
+  Number(a.done) - Number(b.done) || Number(!!b.picture?.sharp) - Number(!!a.picture?.sharp) || Number(b.cover) - Number(a.cover) || Number(!!b.picture) - Number(!!a.picture) || a.id - b.id;
+
+/** Cards in named lists, the biggest first. Nothing is left out. */
+export function listsOf(cards: Card[], nameOf: (c: Card) => string, spotOf: (name: string) => Spot, used = new Set<number>()): List[] {
   const byName = new Map<string, Card[]>();
-  for (const c of cards) for (const g of new Set(c.groups)) byName.set(g, [...(byName.get(g) ?? []), c]);
-  const lists = [...byName].filter(([, l]) => l.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  const covers = new Map<string, Card | null>();
+  for (const c of cards) byName.set(nameOf(c), [...(byName.get(nameOf(c)) ?? []), c]);
+  const last = (name: string) => (name === UNKNOWN ? 3 : name === NOWHERE || name.startsWith("Elsewhere in ") ? 2 : name === NEW ? 1 : 0);
+  const lists = [...byName].sort((a, b) => last(a[0]) - last(b[0]) || b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const covers = new Map<string, Card>();
   // Small lists choose first: they have the fewest pictures. Never the same picture twice.
   for (const [name, all] of [...lists].reverse()) {
-    const fresh = all.filter((c) => !used.has(c.id));
-    const best =
-      fresh.find((c) => c.picture?.sharp && c.cover) ?? fresh.find((c) => c.picture?.sharp) ??
-      all.find((c) => c.picture?.sharp) ?? fresh.find((c) => c.picture) ?? all[0];
-    covers.set(name, best);
-    used.add(best.id);
+    all.sort(best);
+    const cover = all.find((c) => !used.has(c.id) && c.picture?.sharp && c.cover) ?? all.find((c) => !used.has(c.id) && c.picture) ?? all[0];
+    covers.set(name, cover);
+    used.add(cover.id);
   }
-  return lists.map(([name, l]) => ({ name, category, count: l.length, done: l.filter((c) => c.done).length, cover: covers.get(name) ?? null }));
+  return lists.map(([name, l]) => ({ name, category: l[0].category, to: spotPath(spotOf(name)), count: l.length, done: l.filter((c) => c.done).length, cards: l, cover: covers.get(name)! }));
 }
 
 type Mix = [Category, number][];

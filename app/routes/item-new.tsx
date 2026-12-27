@@ -9,7 +9,7 @@ import { Icon } from "~/components/Icon";
 
 export async function action({ params, request }: Route.ActionArgs) {
   if (!isCategory(params.category)) throw data("Not found", { status: 404 });
-  const { title, values } = readItemForm(await request.formData());
+  const { title, values } = readItemForm(await request.formData(), params.category);
   if (!title) return data({ error: "Title is required" }, { status: 400 });
   let id: number;
   // Re-adding something that was deleted brings the old row back instead of

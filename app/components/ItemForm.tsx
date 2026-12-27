@@ -1,5 +1,6 @@
 import { Form, useNavigation } from "react-router";
 import type { Item } from "~/db/schema";
+import { GROUPS, isPlace } from "~/lib/cards";
 import { CATEGORIES, STATUS_KEYS, type Category } from "~/lib/categories";
 
 function Label({ text, help, wide, children }: { text: string; help?: string; wide?: boolean; children: React.ReactNode }) {
@@ -11,7 +12,7 @@ function Label({ text, help, wide, children }: { text: string; help?: string; wi
   );
 }
 
-export function ItemForm({ category, item, error }: { category: Category; item?: Item; error?: string }) {
+export function ItemForm({ category, item, group, error }: { category: Category; item?: Item; group?: string; error?: string }) {
   const c = CATEGORIES[category], place = category === "travel" || category === "food";
   const busy = useNavigation().state === "submitting";
   return (
@@ -20,7 +21,13 @@ export function ItemForm({ category, item, error }: { category: Category; item?:
       {error && <p role="alert" className="rounded-2xl bg-panel p-4 font-semibold text-brand-text sm:col-span-2">{error}</p>}
       <Label text="Name" wide><input name="title" required autoFocus={!item} defaultValue={item?.title} className="field" /></Label>
       <Label text="Why do you want this?" help="Your own words, or a link" wide><textarea name="notes" rows={3} defaultValue={item?.notes ?? ""} className="field" /></Label>
-      <Label text={c.subtitleLabel}><input name="subtitle" defaultValue={item?.subtitle ?? ""} className="field" /></Label>
+      <Label text="Group" wide>
+        <select name="group" required={!item} defaultValue={group && GROUPS[category].includes(group) ? group : ""} className="field">
+          <option value="">Choose a group</option>
+          {GROUPS[category].map((g) => <option key={g}>{g}</option>)}
+        </select>
+      </Label>
+      <Label text={c.subtitleLabel}><input name="subtitle" defaultValue={item?.subtitle ?? ""} placeholder={isPlace({ category }) ? "Noosa, Queensland" : undefined} className="field" /></Label>
       <Label text={place ? "Region" : "Genre"}><input name="genre" defaultValue={item?.genre ?? ""} className="field" /></Label>
       {c.kinds.length > 0 && (
         <Label text="Type">

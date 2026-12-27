@@ -39,4 +39,5 @@ for (const [id, e] of Object.entries(extras)) {
   delete e.trim;
 }
 fs.writeFileSync("app/data/extras.json", JSON.stringify(extras));
+fs.copyFileSync(`${FROM}/groups.json`, "app/data/groups.json");
 console.log(`${ids.length} pictures`);

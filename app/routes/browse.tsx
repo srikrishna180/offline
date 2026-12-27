@@ -17,7 +17,7 @@ export async function loader() {
   return {
     shelves: ORDER.map((category) => {
       const own = cards.filter((c) => c.category === category);
-      return { category, count: own.length, lists: listsOf(category, own, used) };
+      return { category, count: own.length, lists: listsOf(own, (c) => c.group, (list) => ({ category, list }), used).map(({ cards: _, ...l }) => l) };
     }),
   };
 }

@@ -4,10 +4,19 @@ import { db, schema } from "~/db/client.server";
 import { artworkPatch, findArtwork } from "~/lib/artwork.server";
 import { localizeImage } from "~/lib/images.server";
 import { STATUS_KEYS, type Category } from "~/lib/categories";
+import { GROUPS } from "~/lib/cards";
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim()) || null;
 
-export function readItemForm(form: FormData) {
+/** The group is kept as a "Type: …" line in the notes, so the iPhone app sees it too. */
+function withGroup(notes: string | null, category: string, group: string | null) {
+  const known = GROUPS[category as Category] ?? [];
+  const rest = (notes ?? "").split("\n").filter((l) => !(l.trim().startsWith("Type: ") && known.includes(l.trim().slice(6))));
+  if (group && known.includes(group)) rest.push(`Type: ${group}`);
+  return rest.join("\n").trim() || null;
+}
+
+export function readItemForm(form: FormData, category: string) {
   const title = str(form.get("title"));
   return {
     title,
@@ -19,7 +28,7 @@ export function readItemForm(form: FormData) {
       year: Number(form.get("year")) || null,
       genre: str(form.get("genre")),
       imageUrl: str(form.get("imageUrl")),
-      notes: str(form.get("notes")),
+      notes: withGroup(str(form.get("notes")), category, str(form.get("group"))),
     },
   };
 }

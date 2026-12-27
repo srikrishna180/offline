@@ -1,0 +1,52 @@
+{
+ "travel": [
+  "Beaches and islands",
+  "Waterfalls and swimming",
+  "Walks and mountains",
+  "Viewpoints and sunsets",
+  "Parks and gardens",
+  "Cities and towns",
+  "Temples, history and sights",
+  "Road trips and drives",
+  "Lakes and fjords",
+  "Things to do and stays"
+ ],
+ "food": [
+  "Coffee and cafés",
+  "Bakeries and desserts",
+  "Japanese",
+  "Noodles, banh mi and Asian",
+  "Indian",
+  "Restaurants and dining",
+  "Markets and street food",
+  "Bars, wine and views"
+ ],
+ "books": [
+  "Mind and habits",
+  "How people think",
+  "Talking and relationships",
+  "Money",
+  "Business and startups",
+  "Marketing and selling",
+  "Work and leadership",
+  "Tech, software and design",
+  "Novels and stories",
+  "True lives and history",
+  "Poetry and letters",
+  "Health and food",
+  "Pregnancy and birth",
+  "Spiritual and Indian classics"
+ ],
+ "watch": [
+  "Mind-bending and sci-fi",
+  "Crime and thrillers",
+  "Dark and scary",
+  "Action and adventure",
+  "Love stories",
+  "Drama",
+  "Business and true stories",
+  "Telugu and Indian",
+  "Animation and anime",
+  "Series"
+ ]
+}

@@ -25,10 +25,10 @@ export const TileGrid = ({ cards }: { cards: Card[] }) => (
   </ul>
 );
 
-export function ListTile({ list }: { list: List }) {
+export function ListTile({ list }: { list: Omit<List, "cards"> }) {
   return (
-    <Link to={`/${list.category}?list=${encodeURIComponent(list.name)}`} prefetch="intent" className="tile block w-[13.75rem] rounded-panel md:w-[15rem]">
-      {list.cover && <Pic card={list.cover} sizes="15rem" className="aspect-[4/5] rounded-panel" />}
+    <Link to={list.to} prefetch="intent" className="tile block w-[13.75rem] rounded-panel md:w-[15rem]">
+      <Pic card={list.cover} sizes="15rem" className="aspect-[4/5] rounded-panel" />
       <span className="mt-3 line-clamp-2 leading-snug font-semibold">{list.name}</span>
       <span className="mt-0.5 block text-[0.9375rem] text-soft">{list.done ? `${list.done} of ${list.count} done` : `${list.count} saved`}</span>
     </Link>
